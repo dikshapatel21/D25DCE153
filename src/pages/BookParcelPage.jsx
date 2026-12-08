@@ -1,12 +1,21 @@
 
-import { useState } from "react";
+import { useState, useContext } from "react";
+import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../context/AuthContext";
 
 function BookParcelPage() {
+
+  const { token, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
 
   const [originHub, setOriginHub] = useState("");
   const [destinationCity, setDestinationCity] = useState("");
   const [weightKg, setWeightKg] = useState("");
   const [serviceType, setServiceType] = useState("standard");
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [trackingId, setTrackingId] = useState("");
 
   // Calculate parcel charge
   const calculateCharge = (weight, service) => {
@@ -14,35 +23,74 @@ function BookParcelPage() {
     return Number(weight) * rate;
   };
 
-  // Derived value: calculated during render
   const estimate = weightKg
     ? calculateCharge(weightKg, serviceType)
     : 0;
 
-  // Handle booking
-  const handleSubmit = (e) => {
+  // Submit booking to backend
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    alert(
-      `Parcel Booked Successfully!\n\n` +
-      `Origin: ${originHub}\n` +
-      `Destination: ${destinationCity}\n` +
-      `Weight: ${weightKg} KG\n` +
-      `Service: ${serviceType}\n` +
-      `Estimated Charge: ₹${estimate}`
-    );
+    setLoading(true);
+    setError("");
+    setTrackingId("");
 
-    setOriginHub("");
-    setDestinationCity("");
-    setWeightKg("");
-    setServiceType("standard");
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/api/v1/parcels`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            originHub,
+            destinationCity,
+            weightKg,
+            serviceType,
+            charge: estimate
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (response.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
+
+      if (!response.ok) {
+        throw new Error(
+          data.message || "Unable to book parcel"
+        );
+      }
+
+      // Display server-generated tracking ID
+      setTrackingId(data.trackingId);
+
+      // Clear form
+      setOriginHub("");
+      setDestinationCity("");
+      setWeightKg("");
+      setServiceType("standard");
+
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <main className="page-container">
 
       <div className="booking-header">
-        <span className="express">SWIFTPARCEL DELIVERY</span>
+        <span className="express">
+          SWIFTPARCEL DELIVERY
+        </span>
 
         <h2>Book Your Parcel</h2>
 
@@ -117,8 +165,24 @@ function BookParcelPage() {
 
         </div>
 
-        <button type="submit" className="booking-btn">
-          Book Parcel →
+        {error && (
+          <p className="error-message">{error}</p>
+        )}
+
+        {trackingId && (
+          <div className="booking-success">
+            <h3>Parcel Booked Successfully!</h3>
+            <p>Your Tracking ID:</p>
+            <h2>{trackingId}</h2>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          className="booking-btn"
+          disabled={loading}
+        >
+          {loading ? "Booking..." : "Book Parcel →"}
         </button>
 
       </form>

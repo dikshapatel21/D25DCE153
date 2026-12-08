@@ -4,32 +4,56 @@ import { useNavigate } from "react-router-dom";
 import { AuthContext } from "../context/AuthContext";
 
 function LoginPage() {
-
   const { login } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const [name, setName] = useState("");
-  const [role, setRole] = useState("customer");
+  const [email, setEmail] = useState("customer@example.com");
+  const [password, setPassword] = useState("123456");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    login(name, "demo-token-123", role);
+    setError("");
+    setLoading(true);
 
-    if (role === "agent") {
-      navigate("/agent");
-    } else {
-      navigate("/book");
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/api/v1/auth/login`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ email, password })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Login failed");
+      }
+
+      login(data.user, data.token, data.user.role);
+
+      if (data.user.role === "agent") {
+        navigate("/agent");
+      } else {
+        navigate("/my-parcels");
+      }
+    } catch (err) {
+      setError(err.message || "Unable to connect to server");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="login-page">
-
       <section className="hero-section">
-
         <div className="hero-content">
-
           <span className="hero-tag">
             ✦ SMART & RELIABLE DELIVERY
           </span>
@@ -71,11 +95,9 @@ function LoginPage() {
               </div>
             </div>
           </div>
-
         </div>
 
         <div className="login-card" id="login-form">
-
           <div className="login-icon">📦</div>
 
           <h2>Welcome Back!</h2>
@@ -85,45 +107,48 @@ function LoginPage() {
           </p>
 
           <form onSubmit={handleLogin}>
-
-            <label>Your Name</label>
+            <label>Email Address</label>
 
             <input
-              type="text"
-              placeholder="Enter your full name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
+              type="email"
+              placeholder="Enter email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
 
-            <label>Login As</label>
+            <label>Password</label>
 
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
+            <input
+              type="password"
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+
+            {error && <p className="error-message">{error}</p>}
+
+            <button
+              type="submit"
+              className="login-button"
+              disabled={loading}
             >
-              <option value="customer">Customer</option>
-              <option value="agent">Agent</option>
-            </select>
-
-            <button type="submit" className="login-button">
-              Login to SwiftParcel →
+              {loading ? "Logging in..." : "Login to SwiftParcel →"}
             </button>
-
           </form>
 
           <div className="login-note">
             🔐 Secure and simple demo login
           </div>
-
         </div>
-
       </section>
 
       <footer className="site-footer">
-        <p>© 2026 SwiftParcel. Delivering happiness, one parcel at a time.</p>
+        <p>
+          © 2026 SwiftParcel. Delivering happiness, one parcel at a time.
+        </p>
       </footer>
-
     </div>
   );
 }

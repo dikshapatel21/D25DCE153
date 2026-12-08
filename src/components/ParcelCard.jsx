@@ -1,13 +1,16 @@
+
 function ParcelCard({
+  _id,
   trackingId,
   destinationCity,
+  receiverAddress,
   weightKg,
   serviceType,
   status,
   charge,
+  receiverName,
   onCancel
 }) {
-
   const colors = {
     booked: "blue",
     "in-transit": "orange",
@@ -21,10 +24,27 @@ function ParcelCard({
 
       <h3>Tracking ID: {trackingId}</h3>
 
-      <p>Destination: {destinationCity}</p>
-      <p>Weight: {weightKg} kg</p>
-      <p>Service: {serviceType}</p>
-      <p>Charge: ₹{charge}</p>
+      <p>
+        Receiver: {receiverName || "Not available"}
+      </p>
+
+      <p>
+        Destination: {
+          destinationCity || receiverAddress || "Not available"
+        }
+      </p>
+
+      {weightKg !== undefined && (
+        <p>Weight: {weightKg} kg</p>
+      )}
+
+      {serviceType && (
+        <p>Service: {serviceType}</p>
+      )}
+
+      {charge !== undefined && (
+        <p>Charge: ₹{charge}</p>
+      )}
 
       {serviceType === "express" && (
         <span className="express">EXPRESS</span>
@@ -46,7 +66,7 @@ function ParcelCard({
       </p>
 
       {status === "booked" && (
-        <button onClick={() => onCancel(trackingId)}>
+        <button onClick={() => onCancel(_id)}>
           Cancel
         </button>
       )}

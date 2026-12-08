@@ -25,10 +25,8 @@ const AgentPanel = lazy(() =>
 );
 
 function App() {
-
   return (
     <AuthProvider>
-
       <BrowserRouter>
 
         {/* Navigation Bar */}
@@ -43,7 +41,6 @@ function App() {
             </div>
           }
         >
-
           <Routes>
 
             {/* Home / Login Page */}
@@ -56,7 +53,7 @@ function App() {
             <Route
               path="/book"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="customer">
                   <BookParcelPage />
                 </ProtectedRoute>
               }
@@ -65,7 +62,7 @@ function App() {
             <Route
               path="/my-parcels"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute requiredRole="customer">
                   <MyParcelsPage />
                 </ProtectedRoute>
               }
@@ -88,11 +85,9 @@ function App() {
             />
 
           </Routes>
-
         </Suspense>
 
       </BrowserRouter>
-
     </AuthProvider>
   );
 }
