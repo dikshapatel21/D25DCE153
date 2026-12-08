@@ -47,7 +47,7 @@ function BookParcelPage() {
           body: JSON.stringify({
             originHub,
             destinationCity,
-            weightKg,
+            weightKg: Number(weightKg),
             serviceType,
             charge: estimate
           })
